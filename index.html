@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VendorPulse Hub — Product Search, Vendor Pricelists, Direct Orders & Calling</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" onclick="switchTab('search')">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+            <line x1="12" y1="22.08" x2="12" y2="12"/>
+          </svg>
+        </div>
+        <div>
+          <h1 id="brandTitle">VendorPulse Hub</h1>
+          <span class="brand-sub">Product Pricelists • Places • In-App Orders & Calling</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs">
+        <button class="nav-btn active" data-tab="search" onclick="switchTab('search')">
+          <span>🔍</span> Search Products & Prices
+        </button>
+        <button class="nav-btn" data-tab="vendors" onclick="switchTab('vendors')">
+          <span>🏪</span> Vendors & Pricelists <span class="badge" id="navVendorCount">0</span>
+        </button>
+        <button class="nav-btn" data-tab="orders" onclick="switchTab('orders')">
+          <span>📦</span> Orders & Call Logs <span class="badge" id="navOrderCount">0</span>
+        </button>
+        <button class="nav-btn" data-tab="admin" onclick="switchTab('admin')">
+          <span>⚙️</span> Manage Data / Import
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="btn btn-chat-toggle" onclick="toggleChatbot(true)">
+          <span>💬</span> Ask AI Assistant
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="container">
+
+    <!-- ==================== TAB 1: PRODUCT SEARCH & PLACES/PRICES ==================== -->
+    <section id="tab-search" class="tab-panel active">
+      <div class="hero-search-card">
+        <div class="hero-header">
+          <div>
+            <h2>Find Any Product, Compare Vendor Prices & Locations Instantly</h2>
+            <p>Search any item to see every place & vendor selling it, exact price lists, phone numbers, and call or order directly in-app.</p>
+          </div>
+          <div class="hero-stats" id="heroStats">
+            <div class="stat-pill"><strong id="statVendors">0</strong><span>Vendors</span></div>
+            <div class="stat-pill"><strong id="statProducts">0</strong><span>Pricelist Items</span></div>
+            <div class="stat-pill"><strong id="statPlaces">0</strong><span>Locations</span></div>
+          </div>
+        </div>
+
+        <div class="search-controls">
+          <div class="search-input-wrap">
+            <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="text"
+              id="mainSearchInput"
+              placeholder="Search any product (e.g. Laptop, Cement, Basmati Rice, Drill, Cooking Oil, Printer, Gloves)..."
+              autocomplete="off"
+            />
+            <button id="clearSearchBtn" class="clear-btn hidden" onclick="clearSearch()" title="Clear search">✕</button>
+          </div>
+
+          <select id="categoryFilter" onchange="performSearch()">
+            <option value="all">All Categories</option>
+          </select>
+
+          <select id="cityFilter" onchange="performSearch()">
+            <option value="all">All Places / Cities</option>
+          </select>
+
+          <select id="sortFilter" onchange="performSearch()">
+            <option value="price_asc">Price: Lowest First</option>
+            <option value="price_desc">Price: Highest First</option>
+            <option value="rating_desc">Vendor Rating: Best</option>
+            <option value="name_asc">Product Name: A–Z</option>
+          </select>
+        </div>
+
+        <div class="quick-chips">
+          <span class="chip-label">Popular Searches:</span>
+          <button class="chip" onclick="quickSearch('Laptop')">💻 Laptop</button>
+          <button class="chip" onclick="quickSearch('Cement')">🧱 Cement</button>
+          <button class="chip" onclick="quickSearch('Basmati Rice')">🌾 Basmati Rice</button>
+          <button class="chip" onclick="quickSearch('Cooking Oil')">🫗 Cooking Oil</button>
+          <button class="chip" onclick="quickSearch('Drill')">🛠️ Hammer Drill</button>
+          <button class="chip" onclick="quickSearch('Monitor')">🖥️ 4K Monitor</button>
+          <button class="chip" onclick="quickSearch('Printer')">🖨️ Laser Printer</button>
+          <button class="chip" onclick="quickSearch('Gloves')">🧤 Nitrile Gloves</button>
+        </div>
+      </div>
+
+      <!-- Places, Prices & Locations Comparison Strip (Appears prominently on search) -->
+      <div id="placesOverviewBox" class="places-overview-card">
+        <div class="places-overview-header">
+          <div>
+            <h3 id="placesOverviewTitle">📍 Places, Prices & Locations Directory</h3>
+            <p id="placesOverviewSubtitle">Showing available locations, vendor phone numbers, and live prices.</p>
+          </div>
+          <div class="view-toggle">
+            <button class="btn-sm active" id="viewGridBtn" onclick="setResultsView('grid')">Cards View</button>
+            <button class="btn-sm" id="viewTableBtn" onclick="setResultsView('table')">Pricelist Table</button>
+          </div>
+        </div>
+        <div id="placesPillsContainer" class="places-strip"></div>
+      </div>
+
+      <!-- Search Results Grid / Table -->
+      <div id="searchResultsGrid" class="results-grid"></div>
+      <div id="searchResultsTableWrap" class="table-card hidden">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Price & Unit</th>
+              <th>Vendor & Contact</th>
+              <th>Place / Full Location</th>
+              <th>Phone Number</th>
+              <th>Actions (In-App Only)</th>
+            </tr>
+          </thead>
+          <tbody id="searchResultsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: VENDORS DIRECTORY & FULL PRICELISTS ==================== -->
+    <section id="tab-vendors" class="tab-panel">
+      <div class="section-head">
+        <div>
+          <h2>🏪 Registered Vendors, Locations & Complete Price Lists</h2>
+          <p>Browse any vendor to inspect their full price list, phone number, exact location, call them inside the app, or place a multi-item order.</p>
+        </div>
+        <div class="inline-search">
+          <input type="text" id="vendorFilterInput" placeholder="Filter vendors by name, place, or phone..." oninput="renderVendorsDirectory()" />
+          <button class="btn btn-primary" onclick="switchTab('admin')">+ Add New Vendor</button>
+        </div>
+      </div>
+
+      <div id="vendorsDirectoryGrid" class="vendors-grid"></div>
+    </section>
+
+    <!-- ==================== TAB 3: ORDERS & CALL LOGS ==================== -->
+    <section id="tab-orders" class="tab-panel">
+      <div class="orders-calls-layout">
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>📦 Placed Vendor Orders</h2>
+              <p>Orders sent directly to vendors through this software.</p>
+            </div>
+          </div>
+          <div id="ordersListContainer" class="orders-list"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>📞 In-App Vendor Call History</h2>
+              <p>Calls made to vendors via the built-in VoIP dialer.</p>
+            </div>
+          </div>
+          <div id="callsListContainer" class="calls-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: ADMIN / MANAGE VENDORS, PRICELISTS & CSV IMPORT ==================== -->
+    <section id="tab-admin" class="tab-panel">
+      <div class="admin-grid">
+        <!-- Add Vendor Form -->
+        <div class="panel-card">
+          <h3>🏪 Add New Vendor</h3>
+          <p class="muted">Register a supplier with their location, place/market name, and phone number.</p>
+          <form id="addVendorForm" onsubmit="handleAddVendor(event)">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Vendor / Shop Name *</label>
+                <input type="text" name="name" required placeholder="e.g. Star Steel & Hardware" />
+              </div>
+              <div class="form-group">
+                <label>Category *</label>
+                <input type="text" name="category" required placeholder="e.g. Construction & Hardware" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Phone Number *</label>
+                <input type="text" name="phone" required placeholder="e.g. +1 (555) 449-1200" />
+              </div>
+              <div class="form-group">
+                <label>Contact Person</label>
+                <input type="text" name="contactPerson" placeholder="e.g. John Carter" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Place / Market / Area *</label>
+                <input type="text" name="place" required placeholder="e.g. South Industrial Hub" />
+              </div>
+              <div class="form-group">
+                <label>City *</label>
+                <input type="text" name="city" required placeholder="e.g. Chicago" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Full Street Address</label>
+              <input type="text" name="address" placeholder="e.g. 740 Industrial Pkwy, Unit 12, Chicago" />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Delivery Speed</label>
+                <input type="text" name="deliveryTime" placeholder="e.g. Same-day 3 hrs" />
+              </div>
+              <div class="form-group">
+                <label>Business Hours</label>
+                <input type="text" name="openHours" placeholder="e.g. 8:00 AM - 7:00 PM" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary full-width">Save Vendor</button>
+          </form>
+        </div>
+
+        <!-- Add Product to Pricelist Form -->
+        <div class="panel-card">
+          <h3>🏷️ Add Product to Vendor Pricelist</h3>
+          <p class="muted">Add an item with its exact price, unit, and minimum order quantity to a vendor's price list.</p>
+          <form id="addProductForm" onsubmit="handleAddProduct(event)">
+            <div class="form-group">
+              <label>Select Vendor *</label>
+              <select name="vendorId" id="adminVendorSelect" required></select>
+            </div>
+            <div class="form-group">
+              <label>Product Name / Specification *</label>
+              <input type="text" name="name" required placeholder="e.g. Samsung 32-Inch Curved Monitor" />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Price *</label>
+                <input type="number" step="0.01" min="0" name="price" required placeholder="e.g. 195.00" />
+              </div>
+              <div class="form-group">
+                <label>Unit *</label>
+                <input type="text" name="unit" required placeholder="e.g. per piece / per 50kg bag" value="per piece" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Min Order Qty</label>
+                <input type="number" min="1" name="minOrder" value="1" />
+              </div>
+              <div class="form-group">
+                <label>Available Stock</label>
+                <input type="number" min="0" name="stockQty" value="100" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Search Tags (comma separated)</label>
+              <input type="text" name="tags" placeholder="e.g. monitor, display, samsung, screen" />
+            </div>
+            <button type="submit" class="btn btn-primary full-width">Add Item to Pricelist</button>
+          </form>
+        </div>
+
+        <!-- Bulk CSV Import -->
+        <div class="panel-card">
+          <h3>📥 Bulk Import Pricelist (CSV)</h3>
+          <p class="muted">Paste CSV lines or upload a `.csv` file: <code>VendorName,Phone,Place,City,ProductName,Price,Unit,Category</code></p>
+          <div class="form-group">
+            <input type="file" id="csvFileInput" accept=".csv,.txt" onchange="loadCsvFile(event)" />
+          </div>
+          <div class="form-group">
+            <textarea id="csvPasteArea" rows="5" placeholder="Star Hardware,+1 555-818-2200,East Market,Boston,Makita Angle Grinder,79.50,per piece,Construction & Hardware"></textarea>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" type="button" onclick="fillSampleCsv()">Insert Sample Rows</button>
+            <button class="btn btn-primary" type="button" onclick="handleCsvImport()">Import Pricelist</button>
+          </div>
+        </div>
+
+        <!-- App & AI Chatbot Settings -->
+        <div class="panel-card">
+          <h3>🤖 Chatbot & System Settings</h3>
+          <p class="muted">Works out-of-the-box with the built-in smart database assistant, or connect Gemini / OpenAI API keys.</p>
+          <form id="settingsForm" onsubmit="handleSaveSettings(event)">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Software / Portal Name</label>
+                <input type="text" id="setCompanyName" value="VendorPulse Hub" />
+              </div>
+              <div class="form-group">
+                <label>Currency Symbol</label>
+                <input type="text" id="setCurrency" value="$" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Chatbot Engine</label>
+              <select id="setAiProvider" onchange="toggleApiKeyInputs()">
+                <option value="builtin">Built-in Smart Database Assistant (Instant, No API Key Needed)</option>
+                <option value="gemini">Google Gemini AI + Live Database</option>
+                <option value="openai">OpenAI GPT + Live Database</option>
+              </select>
+            </div>
+            <div class="form-group hidden" id="geminiKeyGroup">
+              <label>Gemini API Key</label>
+              <input type="password" id="setGeminiKey" placeholder="Paste Gemini API Key..." />
+            </div>
+            <div class="form-group hidden" id="openaiKeyGroup">
+              <label>OpenAI API Key</label>
+              <input type="password" id="setOpenaiKey" placeholder="Paste OpenAI sk-... Key" />
+            </div>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary">Save Settings</button>
+              <button type="button" class="btn btn-danger-outline" onclick="handleResetDemo()">Reset Sample Data</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Manage Existing Pricelist Table -->
+      <div class="panel-card mt-20">
+        <div class="panel-head">
+          <h3>📋 All Pricelist Items (Quick Edit / Delete)</h3>
+          <input type="text" id="adminTableSearch" placeholder="Filter items..." oninput="renderAdminProductsTable()" />
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Vendor</th>
+                <th>Place & Phone</th>
+                <th>Price</th>
+                <th>Unit</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminProductsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL 1: VENDOR FULL PRICELIST & LOCATION MAP ==================== -->
+  <div id="vendorModal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'vendorModal')">
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="vmTitle">Vendor Pricelist</h3>
+          <p id="vmSubtitle" class="muted"></p>
+        </div>
+        <button class="icon-close" onclick="closeModal('vendorModal')">✕</button>
+      </div>
+      <div class="modal-body" id="vmBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: IN-APP DIRECT ORDER PLACEMENT ==================== -->
+  <div id="orderModal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'orderModal')">
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3>📦 Place Direct Order to Vendor</h3>
+          <p id="omVendorInfo" class="muted"></p>
+        </div>
+        <button class="icon-close" onclick="closeModal('orderModal')">✕</button>
+      </div>
+      <form id="placeOrderForm" onsubmit="submitDirectOrder(event)">
+        <div class="modal-body">
+          <div class="order-vendor-banner" id="omVendorBanner"></div>
+
+          <h4>Select Items & Quantities from Vendor's Pricelist</h4>
+          <div id="omItemsList" class="order-items-picker"></div>
+
+          <div class="order-total-bar">
+            <span>Estimated Order Total:</span>
+            <strong id="omTotalDisplay">$0.00</strong>
+          </div>
+
+          <div class="form-row mt-16">
+            <div class="form-group">
+              <label>Your Name / Business Name *</label>
+              <input type="text" id="omCustomerName" required placeholder="e.g. Horizon Retail Ltd." />
+            </div>
+            <div class="form-group">
+              <label>Your Contact Phone *</label>
+              <input type="text" id="omCustomerPhone" required placeholder="e.g. +1 (555) 210-4455" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Delivery Address / Pickup Option *</label>
+              <input type="text" id="omDeliveryAddress" required placeholder="Enter full delivery location or 'Self Pickup'" />
+            </div>
+            <div class="form-group">
+              <label>Payment Terms</label>
+              <select id="omPaymentMethod">
+                <option value="Pay on Delivery (Cash / POS)">Pay on Delivery (Cash / POS)</option>
+                <option value="Bank Transfer / Invoice">Bank Transfer / Invoice</option>
+                <option value="In-App Vendor Credit Account">In-App Vendor Credit Account</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Order Instructions / Notes for Vendor</label>
+            <input type="text" id="omNotes" placeholder="e.g. Urgent morning dispatch, call upon arrival..." />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('orderModal')">Cancel</button>
+          <button type="submit" class="btn btn-success">✅ Send Order to Vendor Now</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: IN-APP VOIP CALL DIALER ==================== -->
+  <div id="callModal" class="modal-backdrop hidden">
+    <div class="modal-box call-dialer-box">
+      <div class="call-status-pill" id="callStatusPill">Connecting In-App Audio...</div>
+      <div class="call-avatar" id="callAvatar">🏪</div>
+      <h3 id="callVendorName">Vendor Name</h3>
+      <p class="call-person" id="callContactPerson">Contact Person</p>
+      <div class="call-phone-display" id="callPhoneNumber">+1 (555) 000-0000</div>
+      <div class="call-location-tag" id="callLocationTag">📍 Location</div>
+
+      <div class="call-waveform" id="callWaveform">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+
+      <div class="call-timer" id="callTimer">00:00</div>
+      <p class="mic-indicator" id="callMicStatus">🎙️ Built-in In-App VoIP Line Active</p>
+
+      <div class="call-controls">
+        <button type="button" class="call-ctrl-btn" id="btnMuteCall" onclick="toggleCallMute()" title="Mute/Unmute Mic">
+          🎙️<span>Mute</span>
+        </button>
+        <button type="button" class="call-ctrl-btn" id="btnSpeakerCall" onclick="toggleCallSpeaker()" title="Speakerphone">
+          🔊<span>Speaker</span>
+        </button>
+        <button type="button" class="call-ctrl-btn" onclick="openOrderFromCall()" title="Order while on call">
+          📦<span>Order</span>
+        </button>
+        <a id="callDeviceTelLink" href="#" class="call-ctrl-btn" title="Dial via OS Phone/SIP">
+          📲<span>System Dial</span>
+        </a>
+      </div>
+
+      <div class="form-group mt-12 text-left">
+        <input type="text" id="callNotesInput" placeholder="Quick call note (e.g. Agreed $910/unit for 5 laptops)..." />
+      </div>
+
+      <button type="button" class="btn-hangup" onclick="endInAppCall()">
+        📵 End In-App Call
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== FLOATING SMART AI CHATBOT DRAWER ==================== -->
+  <button class="floating-chat-fab" id="chatFab" onclick="toggleChatbot()" title="Ask Vendor & Pricelist Chatbot">
+    <span>💬</span>
+    <span class="fab-text">Ask Product & Price Bot</span>
+  </button>
+
+  <aside id="chatbotDrawer" class="chatbot-drawer hidden">
+    <div class="chatbot-header">
+      <div class="chatbot-title">
+        <span class="bot-dot"></span>
+        <div>
+          <h4>Smart Vendor & Price Assistant</h4>
+          <span id="chatbotEngineLabel">Live Database Search • Instant Answers</span>
+        </div>
+      </div>
+      <button class="icon-close-light" onclick="toggleChatbot(false)">✕</button>
+    </div>
+
+    <div class="chatbot-suggestions">
+      <button onclick="sendChatPrompt('Where can I buy cheapest laptop and phone number?')">Cheapest Laptop?</button>
+      <button onclick="sendChatPrompt('Show cement prices and vendor locations')">Cement Prices & Places</button>
+      <button onclick="sendChatPrompt('Basmati rice and cooking oil price list')">Rice & Oil Rates</button>
+      <button onclick="sendChatPrompt('List all vendors with phone numbers')">All Vendors</button>
+    </div>
+
+    <div id="chatMessages" class="chatbot-messages"></div>
+
+    <form class="chatbot-input-bar" onsubmit="handleChatSubmit(event)">
+      <input
+        type="text"
+        id="chatInput"
+        placeholder="Ask any product price, vendor location, phone, or query..."
+        autocomplete="off"
+      />
+      <button type="submit" class="btn-send-chat">Send ➤</button>
+    </form>
+  </aside>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="./seed-db.js"></script>
+  <script src="./standalone-backend.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
